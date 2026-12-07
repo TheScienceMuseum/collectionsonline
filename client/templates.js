@@ -190,6 +190,14 @@ Handlebars.registerPartial(
 );
 
 Handlebars.registerPartial(
+  'records/record-access',
+  Fs.readFileSync(
+    './templates/partials/records/record-access.html',
+    'utf8'
+  )
+);
+
+Handlebars.registerPartial(
   'records/record-related-articles',
   Fs.readFileSync(
     './templates/partials/records/record-related-articles.html',
