@@ -610,3 +610,36 @@ test('isSuppressedOnPublicSite: mythological person no longer suppressed (isLivi
     { isLiving: false, subjectType: 'person', status: 'historical' }, {}), false);
   t.end();
 });
+
+test('organisation: end-date note "active" → active and suppressed, even with old brief years', function (t) {
+  const personData = {
+    deathDate: '',
+    deathDateNote: 'active',
+    briefBiography: 'active 1887, railway company, Kansas City'
+  };
+  const r = subjectStatus.inspect(personData, null, 'company');
+  t.equal(r.status, 'active');
+  t.equal(r.isLiving, true);
+  t.ok(/end date says "active"/.test(r.organisationStatusReasoning), 'reason names the note');
+  t.equal(subjectStatus.isSuppressedOnPublicSite(r, {}), true, 'hidden under the active-company rule');
+  t.end();
+});
+
+test('organisation: end-date note "Present" matches case-insensitively', function (t) {
+  const r = subjectStatus.inspect({ deathDateNote: 'Present' }, null, 'organisation');
+  t.equal(r.status, 'active');
+  t.end();
+});
+
+test('organisation: end-date note that is not a "still going" word is ignored', function (t) {
+  const r = subjectStatus.inspect({ deathDateNote: 'unknown', briefBiography: 'active 1850-1870, maker, London' }, null, 'company');
+  t.equal(r.status, 'historical', 'falls through to brief-biography years');
+  t.end();
+});
+
+test('organisation: Wikidata dissolution still beats an "active" end-date note', function (t) {
+  const r = subjectStatus.inspect({ deathDateNote: 'active' }, { dissolved: { value: '2024' } }, 'company');
+  t.equal(r.status, 'dissolved');
+  t.equal(r.deathDateSource, 'wikidata');
+  t.end();
+});

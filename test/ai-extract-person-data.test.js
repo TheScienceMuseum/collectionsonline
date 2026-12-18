@@ -107,3 +107,38 @@ test('extractPersonData: handles empty source', function (t) {
   t.equal(result.descriptionChars, 0, 'zero chars');
   t.end();
 });
+
+test('extractPersonData: end date that is not a date is ignored, kept as a note', function (t) {
+  // cp6088 Kodak Limited: catalogue end date is the word "active", with no
+  // parsed from/to. It must not be read as a dissolution date.
+  const result = extractPersonData({
+    summary: { title: 'Kodak Limited' },
+    death: { date: { value: 'active' } }
+  });
+  t.equal(result.deathDate, '', 'no death date');
+  t.equal(result.deathDateNote, 'active', 'text kept as a note');
+  t.end();
+});
+
+test('extractPersonData: real dates pass through, with no note', function (t) {
+  const result = extractPersonData({
+    summary: { title: 'Folmer-Schwing' },
+    birth: { date: { from: '1907', to: '1907', value: '1907' } },
+    death: { date: { value: 'c. 1945' } }
+  });
+  t.equal(result.birthDate, '1907', 'birth date kept');
+  t.equal(result.deathDate, 'c. 1945', 'approximate date with a digit kept');
+  t.equal(result.deathDateNote, '', 'no note for a real date');
+  t.end();
+});
+
+test('extractPersonData: falls back to parsed date when the text is not a date', function (t) {
+  const result = extractPersonData({
+    summary: { title: 'Test' },
+    birth: { date: { value: 'unknown' } },
+    death: { date: { value: '?', to: '1950' } }
+  });
+  t.equal(result.birthDate, '', 'non-date birth text ignored');
+  t.equal(result.deathDate, '1950', 'parsed to-date used');
+  t.end();
+});
